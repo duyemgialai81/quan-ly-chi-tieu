@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Manager Pro - 3D Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        
+        /* 3D Perspective Container */
+        .perspective-container {
+            perspective: 2000px;
+            perspective-origin: 50% 50%;
+        }
+        
+        /* 3D Card Base */
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+        }
+        
+        .card-3d:hover {
+            transform: translateZ(20px) rotateX(2deg) rotateY(5deg);
+        }
+        
+        /* Glassmorphism */
+        .glass-card {
+            background: linear-gradient(135deg, rgba(30, 30, 40, 0.7), rgba(20, 20, 30, 0.5));
+            backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Shadcn-style Input */
+        .input-shadcn {
+            background: rgba(10, 10, 15, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+            font-size: 0.875rem;
+        }
+        
+        .input-shadcn:focus {
+            outline: none;
+            border-color: rgba(147, 51, 234, 0.5);
+            box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.1);
+            background: rgba(15, 15, 20, 0.9);
+        }
+        
+        .input-shadcn::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+        
+        /* Shadcn-style Button */
+        .btn-shadcn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            color: white;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #6d28d9, #9333ea);
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.6);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: rgba(30, 30, 40, 0.8);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(40, 40, 50, 0.9);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Animated Gradient Background */
+        .animated-bg {
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(124, 58, 237, 0.15), transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(168, 85, 247, 0.15), transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1), transparent 50%);
+            filter: blur(60px);
+            z-index: -1;
+            animation: bgMove 20s ease-in-out infinite;
+        }
+        
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(50px, 50px) scale(1.1); }
+        }
+        
+        /* 3D Grid Pattern */
+        .grid-pattern {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(124, 58, 237, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(124, 58, 237, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            animation: gridMove 30s linear infinite;
+        }
+        
+        @keyframes gridMove {
+            0% { transform: perspective(1000px) rotateX(60deg) translateY(0); }
+            100% { transform: perspective(1000px) rotateX(60deg) translateY(50px); }
+        }
+        
+        /* Table Styles */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: rgba(20, 20, 30, 0.9);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        td {
+            padding: 1rem;
+            font-size: 0.875rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        tbody tr {
+            transition: all 0.3s ease;
+        }
+        
+        tbody tr:hover {
+            background: rgba(124, 58, 237, 0.1);
+        }
+        
+        /* Tab Styles */
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+        }
+        
+        .tab-button.active {
+            color: #a855f7;
+            border-bottom-color: #a855f7;
+        }
+        
+        .tab-button:hover {
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        /* Stats Card Animation */
+        @keyframes statPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .stat-card:hover {
+            animation: statPulse 2s ease-in-out infinite;
+        }
+        
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: rgba(20, 20, 30, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transform: translateY(200px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            z-index: 1000;
+            max-width: 400px;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(124, 58, 237, 0.5);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(124, 58, 237, 0.7);
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #a855f7;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Category Badge */
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            box-shadow: 0 8px 32px rgba(124, 58, 237, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 12px 40px rgba(124, 58, 237, 0.6);
+        }
+        
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem !important;
+            }
+            
+            .stat-card {
+                padding: 1rem !important;
+            }
+            
+            .stat-card .text-3xl {
+                font-size: 1.5rem;
+            }
+            
+            table {
+                font-size: 0.75rem;
+            }
+            
+            th, td {
+                padding: 0.5rem 0.25rem;
+            }
+            
+            .glass-card {
+                padding: 1rem !important;
+            }
+            
+            .btn-shadcn {
+                padding: 0.625rem 1rem;
+                font-size: 0.8125rem;
+            }
+            
+            .input-shadcn {
+                padding: 0.625rem 0.875rem;
+                font-size: 0.8125rem;
+            }
+            
+            .tab-button {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.8125rem;
+            }
+            
+            /* Horizontal scroll for table */
+            .table-container {
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            /* Stack charts vertically on mobile */
+            .chart-container {
+                height: 250px !important;
+            }
+            
+            /* Smaller toast on mobile */
+            .toast {
+                bottom: 1rem;
+                right: 1rem;
+                left: 1rem;
+                max-width: calc(100% - 2rem);
+                padding: 0.875rem 1rem;
+            }
+        }
+        
+        /* Extra small devices */
+        @media (max-width: 480px) {
+            .text-5xl {
+                font-size: 2rem !important;
+            }
+            
+            .text-2xl {
+                font-size: 1.25rem !important;
+            }
+            
+            .text-xl {
+                font-size: 1rem !important;
+            }
+            
+            /* Hide less important columns on very small screens */
+            table th:nth-child(4),
+            table td:nth-child(4),
+            table th:nth-child(5),
+            table td:nth-child(5) {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+    <div class="grid-pattern"></div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <div class="flex items-center gap-3">
+            <div class="text-2xl" id="toastIcon"></div>
+            <div>
+                <div class="font-semibold" id="toastTitle"></div>
+                <div class="text-sm text-gray-400" id="toastMessage"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto p-4 md:p-8 perspective-container">
+        
+        <!-- Header -->
+        <div class="text-center mb-12 card-3d">
+            <h1 class="text-5xl md:text-7xl font-black mb-4 bg-gradient-to-r from-purple-400 via-purple-600 to-purple-400 bg-clip-text text-transparent">
+                 QUẢN LÝ CHI TIÊU PRO
+            </h1>
+            <p class="text-gray-400 text-lg">Quản lý chi tiêu thông minh với giao diện 3D hiện đại</p>
+        </div>
+        
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="glass-card rounded-xl p-6 card-3d stat-card">
+                <div class="text-sm text-gray-400 mb-2"> Hôm nay</div>
+                <div class="text-3xl font-bold text-purple-400" id="statToday">0₫</div>
+                <div class="text-xs text-gray-500 mt-1"> So với hôm qua</div>
+            </div>
+            
+            <div class="glass-card rounded-xl p-6 card-3d stat-card">
+                <div class="text-sm text-gray-400 mb-2"> Tuần này</div>
+                <div class="text-3xl font-bold text-blue-400" id="statWeek">0₫</div>
+                <div class="text-xs text-gray-500 mt-1"> 7 ngày gần nhất</div>
+            </div>
+            
+            <div class="glass-card rounded-xl p-6 card-3d stat-card">
+                <div class="text-sm text-gray-400 mb-2">Tháng này</div>
+                <div class="text-3xl font-bold text-green-400" id="statMonth">0₫</div>
+                <div class="text-xs text-gray-500 mt-1">30 ngày gần nhất</div>
+            </div>
+            
+            <div class="glass-card rounded-xl p-6 card-3d stat-card">
+                <div class="text-sm text-gray-400 mb-2"> Tổng cộng</div>
+                <div class="text-3xl font-bold text-yellow-400" id="statTotal">0₫</div>
+                <div class="text-xs text-gray-500 mt-1"> Tất cả chi tiêu</div>
+            </div>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="grid lg:grid-cols-3 gap-8 mb-8">
+            
+            <!-- Expense Form -->
+            <div class="lg:col-span-1">
+                <div class="glass-card rounded-2xl p-6 card-3d">
+                    <h2 class="text-2xl font-bold mb-6"> Thêm Chi Tiêu</h2>
+                    
+                    <form id="expenseForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300">Tiền nhà</label>
+                            <input type="number" id="tienNha" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300">Nạp điện thoại</label>
+                            <input type="number" id="napDT" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300"> Nạp game</label>
+                            <input type="number" id="napGame" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300">Tiền Onus</label>
+                            <input type="number" id="tienOnus" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300">Tiền Cafe</label>
+                            <input type="number" id="cafe" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300"> Ăn đêm</label>
+                            <input type="number" id="anDem" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2 text-gray-300"> Tiền ăn</label>
+                            <input type="number" id="tienAn" placeholder="0" class="w-full input-shadcn">
+                        </div>
+                        
+                        <div class="pt-4 space-y-3">
+                            <button type="button" onclick="handleSubmit('POST')" class="w-full btn-shadcn btn-primary">
+                                 Tạo mới
+                            </button>
+                            <button type="button" onclick="handleSubmit('PUT')" class="w-full btn-shadcn btn-secondary">
+                                 Cộng thêm
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Data Table -->
+            <div class="lg:col-span-2">
+                <div class="glass-card rounded-2xl p-6 card-3d">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold"> Danh sách chi tiêu</h2>
+                        <div class="flex gap-2">
+                            <button onclick="exportToExcel()" class="btn-shadcn btn-secondary text-sm">
+                                <i class="fas fa-file-excel mr-2"></i> Xuất Excel
+                            </button>
+                            <button onclick="exportToJSON()" class="btn-shadcn btn-secondary text-sm">
+                                <i class="fas fa-file-code mr-2"></i> Xuất JSON
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Tabs -->
+                    <div class="flex gap-2 mb-6 border-b border-gray-800">
+                        <button class="tab-button active" onclick="changeTab('today')">Hôm nay</button>
+                        <button class="tab-button" onclick="changeTab('week')">Tuần</button>
+                        <button class="tab-button" onclick="changeTab('month')">Tháng</button>
+                        <button class="tab-button" onclick="changeTab('year')">Năm</button>
+                        <button class="tab-button" onclick="changeTab('all')">Tất cả</button>
+                    </div>
+                    
+                    <!-- Table -->
+                    <div class="table-container" style="max-height: 600px;">
+                        <table id="expenseTable">
+                            <thead>
+                                <tr>
+                                    <th> Ngày</th>
+                                    <th> Nhà</th>
+                                    <th> ĐT</th>
+                                    <th> Game</th>
+                                    <th> Onus</th>
+                                    <th> Cafe</th>
+                                    <th> Đêm</th>
+                                    <th> Ăn</th>
+                                    <th class="text-right"> Tổng</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr>
+                                    <td colspan="9" class="text-center text-gray-500 py-8">
+                                        <div class="spinner mx-auto mb-3"></div>
+                                         Đang tải dữ liệu...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Summary -->
+                    <div class="mt-6 pt-6 border-t border-gray-800">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-400">Tổng kỳ hiện tại:</span>
+                            <span class="text-2xl font-bold text-purple-400" id="periodTotal">0₫</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Chart Section -->
+        <div class="grid md:grid-cols-2 gap-8 mb-8">
+            <div class="glass-card rounded-2xl p-6 card-3d">
+                <h3 class="text-xl font-bold mb-4"> Biểu đồ chi tiêu theo ngày</h3>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="glass-card rounded-2xl p-6 card-3d">
+                <h3 class="text-xl font-bold mb-4"> Phân bổ theo danh mục</h3>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="glass-card rounded-2xl p-6 card-3d">
+            <h3 class="text-xl font-bold mb-6"> Thống kê nhanh</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <div class="text-sm text-gray-400 mb-1"> Trung bình/ngày</div>
+                    <div class="text-xl font-bold text-blue-400" id="avgDaily">0₫</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 mb-1"> Chi tiêu cao nhất</div>
+                    <div class="text-xl font-bold text-red-400" id="maxExpense">0₫</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 mb-1"> Chi tiêu thấp nhất</div>
+                    <div class="text-xl font-bold text-green-400" id="minExpense">0₫</div>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-400 mb-1"> Danh mục nhiều nhất</div>
+                    <div class="text-xl font-bold text-yellow-400" id="topCategory">N/A</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Global state
+        let currentTab = 'today';
+        let allExpenses = [];
+        let dailyChart = null;
+        let categoryChart = null;
+        
+        // Format currency
+        const fmt = (v) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v);
+        
+        // Show toast notification
+        function showToast(icon, title, message, duration = 3000) {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastTitle = document.getElementById('toastTitle');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastIcon.textContent = icon;
+            toastTitle.textContent = title;
+            toastMessage.textContent = message;
+            
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, duration);
+        }
+        
+        // Get form data
+        function getFormData() {
+            // Auto-generate today's date
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const todayStr = `${year}-${month}-${day}`;
+            
+            return {
+                ngay: todayStr, // Always use today's date
+                tienNha: parseInt(document.getElementById('tienNha').value) || 0,
+                napDT: parseInt(document.getElementById('napDT').value) || 0,
+                napGame: parseInt(document.getElementById('napGame').value) || 0,
+                tienOnus: parseInt(document.getElementById('tienOnus').value) || 0,
+                cafe: parseInt(document.getElementById('cafe').value) || 0,
+                anDem: parseInt(document.getElementById('anDem').value) || 0,
+                tienAn: parseInt(document.getElementById('tienAn').value) || 0
+            };
+        }
+        
+        // Calculate total
+        function calculateTotal(expense) {
+            return (expense.tienNha || 0) + 
+                   (expense.napDT || 0) + 
+                   (expense.napGame || 0) + 
+                   (expense.tienOnus || 0) + 
+                   (expense.cafe || 0) + 
+                   (expense.anDem || 0) + 
+                   (expense.tienAn || 0);
+        }
+        
+        // Handle submit
+        async function handleSubmit(method) {
+            const payload = getFormData();
+            const endpoint = method === 'POST' ? '/api/save' : '/api/update';
+            
+            try {
+                const res = await fetch(endpoint, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('', 'Thành công!', `Đã ${method === 'POST' ? 'tạo' : 'cập nhật'} chi tiêu`);
+                    
+                    // Update stats
+                    document.getElementById('statToday').textContent = fmt(data.tongNgay);
+                    document.getElementById('statTotal').textContent = fmt(data.tongTatCa);
+                    
+                    // Reset form (date is auto-generated)
+                    document.getElementById('expenseForm').reset();
+                    
+                    // Reload data
+                    loadExpenses();
+                } else {
+                    showToast('', 'Lỗi!', data.error);
+                }
+            } catch (err) {
+                showToast('', 'Lỗi kết nối!', err.message);
+            }
+        }
+        
+        // Load expenses from API
+        async function loadExpenses() {
+            try {
+                const response = await fetch('/api/expenses');
+                
+                // Check if response is OK
+                if (!response.ok) {
+                    throw new Error(`Server trả về lỗi: ${response.status}`);
+                }
+                
+                // Check content type
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    throw new Error('Server không trả về JSON. Kiểm tra xem server đã chạy chưa?');
+                }
+                
+                const data = await response.json();
+                
+                if (data.success && data.expenses) {
+                    allExpenses = data.expenses.map(exp => {
+                        // Xử lý date - có thể là "YYYY-MM-DD" hoặc "YYYY-MM-DDTHH:MM:SS.SSSZ"
+                        let dateStr = exp.ngay;
+                        
+                        if (typeof dateStr === 'string') {
+                            // Nếu có timestamp (T), lấy phần date
+                            if (dateStr.includes('T')) {
+                                dateStr = dateStr.split('T')[0];
+                            }
+                        }
+                        
+                        return {
+                            id: exp.id,
+                            stt: exp.stt,
+                            ngay: dateStr,  // Đảm bảo là YYYY-MM-DD
+                            tienNha: parseFloat(exp.tien_nha) || 0,
+                            napDT: parseFloat(exp.nap_dien_thoai) || 0,
+                            napGame: parseFloat(exp.nap_game) || 0,
+                            tienOnus: parseFloat(exp.tien_onus) || 0,
+                            cafe: parseFloat(exp.tien_cafe) || 0,
+                            anDem: parseFloat(exp.an_dem) || 0,
+                            tienAn: parseFloat(exp.tien_an) || 0,
+                            tongTheoNgay: parseFloat(exp.tong_theo_ngay) || 0
+                        };
+                    });
+                    
+                    console.log(` Loaded ${allExpenses.length} expenses`);
+                    if (allExpenses.length > 0) {
+                        console.log(' Sample expense:', allExpenses[0]);
+                        console.log(' Date from DB (cleaned):', allExpenses[0].ngay, '(type:', typeof allExpenses[0].ngay + ')');
+                    }
+                    
+                    const now = new Date();
+                    const todayStr = now.getFullYear() + '-' + 
+                                   String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                                   String(now.getDate()).padStart(2, '0');
+                    console.log(' Today (local):', todayStr);
+                    
+                    const todayMatches = allExpenses.filter(e => e.ngay === todayStr);
+                    console.log(' Records for today:', todayMatches.length);
+                    if (todayMatches.length > 0) {
+                        console.log('   → Dates:', todayMatches.map(e => e.ngay).join(', '));
+                    } else if (allExpenses.length > 0) {
+                        console.log('   → Available dates:', allExpenses.slice(0, 3).map(e => e.ngay).join(', '));
+                    }
+                    
+                    if (allExpenses.length === 0) {
+                        showToast('ℹ', 'Thông báo', 'Chưa có dữ liệu chi tiêu. Hãy thêm mới!');
+                    }
+                    
+                    updateTable();
+                    updateStats();
+                    updateCharts();
+                } else {
+                    showToast('', 'Thông báo', 'Chưa có dữ liệu');
+                    allExpenses = [];
+                    updateTable();
+                    updateStats();
+                    updateCharts();
+                }
+            } catch (err) {
+                console.error('Load error:', err);
+                showToast('', 'Lỗi kết nối!', 'Không thể kết nối server. Đảm bảo: 1) Server đang chạy (npm start), 2) MySQL đang chạy, 3) Thông tin kết nối đúng');
+                
+                // Show empty state
+                allExpenses = [];
+                updateTable();
+                updateStats();
+                updateCharts();
+            }
+        }
+        
+        // Filter data by period
+        function filterByPeriod(period) {
+            // Get today's date in YYYY-MM-DD format (local time, no timezone shift)
+            const now = new Date();
+            const todayStr = now.getFullYear() + '-' + 
+                           String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(now.getDate()).padStart(2, '0');
+            
+            return allExpenses.filter(expense => {
+                // Compare strings directly - no Date parsing!
+                const expenseDate = expense.ngay; // Already in YYYY-MM-DD format
+                
+                switch(period) {
+                    case 'today':
+                        // Exact match
+                        return expenseDate === todayStr;
+                    
+                    case 'week':
+                        // Last 7 days
+                        const [eY, eM, eD] = expenseDate.split('-').map(Number);
+                        const [tY, tM, tD] = todayStr.split('-').map(Number);
+                        
+                        const expDate = new Date(eY, eM - 1, eD);
+                        const todDate = new Date(tY, tM - 1, tD);
+                        
+                        const diffTime = todDate - expDate;
+                        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                        
+                        return diffDays >= 0 && diffDays < 7;
+                    
+                    case 'month':
+                        // Last 30 days
+                        const [eyM, emM, edM] = expenseDate.split('-').map(Number);
+                        const [tyM, tmM, tdM] = todayStr.split('-').map(Number);
+                        
+                        const expDateM = new Date(eyM, emM - 1, edM);
+                        const todDateM = new Date(tyM, tmM - 1, tdM);
+                        
+                        const diffTimeM = todDateM - expDateM;
+                        const diffDaysM = Math.floor(diffTimeM / (1000 * 60 * 60 * 24));
+                        
+                        return diffDaysM >= 0 && diffDaysM < 30;
+                    
+                    case 'year':
+                        // Last 365 days
+                        const [eyY, emY, edY] = expenseDate.split('-').map(Number);
+                        const [tyY, tmY, tdY] = todayStr.split('-').map(Number);
+                        
+                        const expDateY = new Date(eyY, emY - 1, edY);
+                        const todDateY = new Date(tyY, tmY - 1, tdY);
+                        
+                        const diffTimeY = todDateY - expDateY;
+                        const diffDaysY = Math.floor(diffTimeY / (1000 * 60 * 60 * 24));
+                        
+                        return diffDaysY >= 0 && diffDaysY < 365;
+                    
+                    default:
+                        return true;
+                }
+            });
+        }
+        
+        // Change tab
+        function changeTab(tab) {
+            currentTab = tab;
+            
+            // Update active tab
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Find and activate the clicked button
+            const buttons = document.querySelectorAll('.tab-button');
+            const tabNames = ['today', 'week', 'month', 'year', 'all'];
+            const index = tabNames.indexOf(tab);
+            if (index !== -1 && buttons[index]) {
+                buttons[index].classList.add('active');
+            }
+            
+            updateTable();
+        }
+        
+        // Update table
+        function updateTable() {
+            const filteredData = filterByPeriod(currentTab);
+            const tbody = document.getElementById('tableBody');
+            
+            console.log(`Tab: ${currentTab}, Filtered: ${filteredData.length}, Total: ${allExpenses.length}`);
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center text-gray-500 py-8">
+                            ${currentTab === 'today' ? ' Hôm nay chưa có chi tiêu nào' : ' Không có dữ liệu'}
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('periodTotal').textContent = '0₫';
+                return;
+            }
+            
+            let periodTotal = 0;
+            tbody.innerHTML = filteredData.map(expense => {
+                const total = calculateTotal(expense);
+                periodTotal += total;
+                
+                // Format date without timezone issues
+                let displayDate;
+                if (typeof expense.ngay === 'string' && expense.ngay.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                    // Already in YYYY-MM-DD format, parse manually to avoid timezone
+                    const [year, month, day] = expense.ngay.split('-');
+                    displayDate = `${day}/${month}/${year}`;
+                } else {
+                    // Fallback to regular date parsing
+                    displayDate = new Date(expense.ngay).toLocaleDateString('vi-VN');
+                }
+                
+                return `
+                    <tr>
+                        <td class="font-medium"> ${displayDate}</td>
+                        <td>${expense.tienNha ? fmt(expense.tienNha) : '➖'}</td>
+                        <td>${expense.napDT ? fmt(expense.napDT) : '➖'}</td>
+                        <td>${expense.napGame ? fmt(expense.napGame) : '➖'}</td>
+                        <td>${expense.tienOnus ? fmt(expense.tienOnus) : '➖'}</td>
+                        <td>${expense.cafe ? fmt(expense.cafe) : '➖'}</td>
+                        <td>${expense.anDem ? fmt(expense.anDem) : '➖'}</td>
+                        <td>${expense.tienAn ? fmt(expense.tienAn) : '➖'}</td>
+                        <td class="text-right font-bold text-purple-400">💵 ${fmt(total)}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            document.getElementById('periodTotal').textContent = fmt(periodTotal);
+        }
+        
+        // Update stats
+        function updateStats() {
+            const todayData = filterByPeriod('today');
+            const weekData = filterByPeriod('week');
+            const monthData = filterByPeriod('month');
+            
+            const todayTotal = todayData.reduce((sum, exp) => sum + calculateTotal(exp), 0);
+            const weekTotal = weekData.reduce((sum, exp) => sum + calculateTotal(exp), 0);
+            const monthTotal = monthData.reduce((sum, exp) => sum + calculateTotal(exp), 0);
+            const allTotal = allExpenses.reduce((sum, exp) => sum + calculateTotal(exp), 0);
+            
+            document.getElementById('statToday').textContent = fmt(todayTotal);
+            document.getElementById('statWeek').textContent = fmt(weekTotal);
+            document.getElementById('statMonth').textContent = fmt(monthTotal);
+            document.getElementById('statTotal').textContent = fmt(allTotal);
+            
+            // Quick stats
+            const totals = allExpenses.map(exp => calculateTotal(exp)).filter(t => t > 0);
+            const avgDaily = totals.length > 0 ? totals.reduce((a, b) => a + b, 0) / totals.length : 0;
+            const maxExpense = totals.length > 0 ? Math.max(...totals) : 0;
+            const minExpense = totals.length > 0 ? Math.min(...totals) : 0;
+            
+            document.getElementById('avgDaily').textContent = fmt(avgDaily);
+            document.getElementById('maxExpense').textContent = fmt(maxExpense);
+            document.getElementById('minExpense').textContent = fmt(minExpense);
+            
+            // Top category
+            const categoryTotals = {
+                'Tiền ăn hằng ngày': allExpenses.reduce((sum, exp) => sum + (exp.tienAn || 0), 0),
+                'Tiền Tiền Cafe': allExpenses.reduce((sum, exp) => sum + (exp.cafe || 0), 0),
+                'Tiền Ăn đêm': allExpenses.reduce((sum, exp) => sum + (exp.anDem || 0), 0),
+                'Tiền nạp Game': allExpenses.reduce((sum, exp) => sum + (exp.napGame || 0), 0)
+            };
+            
+            const topCat = Object.keys(categoryTotals).reduce((a, b) => 
+                categoryTotals[a] > categoryTotals[b] ? a : b
+            );
+            
+            document.getElementById('topCategory').textContent = topCat;
+        }
+        
+        // Update charts
+        function updateCharts() {
+            setTimeout(() => {
+                // Daily chart
+                const last7Days = filterByPeriod('week').slice(0, 7).reverse();
+                const dailyLabels = last7Days.map(exp => {
+                    // Parse date string without timezone shift
+                    if (typeof exp.ngay === 'string' && exp.ngay.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                        const [year, month, day] = exp.ngay.split('-');
+                        return `${day}/${month}`;
+                    }
+                    const date = new Date(exp.ngay);
+                    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+                });
+                const dailyData = last7Days.map(exp => calculateTotal(exp));
+                
+                const dailyCtx = document.getElementById('dailyChart');
+                if (!dailyCtx) return;
+                
+                if (dailyChart) {
+                    dailyChart.destroy();
+                }
+                
+                dailyChart = new Chart(dailyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: dailyLabels,
+                        datasets: [{
+                            label: 'Chi tiêu (₫)',
+                            data: dailyData,
+                            borderColor: '#a855f7',
+                            backgroundColor: 'rgba(168, 85, 247, 0.2)',
+                            tension: 0.4,
+                            fill: true,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#a855f7',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                display: true,
+                                labels: { 
+                                    color: '#9ca3af',
+                                    font: { size: 12 }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return fmt(context.parsed.y);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { 
+                                    color: '#9ca3af',
+                                    callback: function(value) {
+                                        return new Intl.NumberFormat('vi-VN', { 
+                                            notation: 'compact', 
+                                            compactDisplay: 'short' 
+                                        }).format(value) + '₫';
+                                    }
+                                },
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                            },
+                            x: {
+                                ticks: { color: '#9ca3af' },
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+                
+                // Category chart
+                const categoryData = {
+                    'Tiền nhà': allExpenses.reduce((sum, exp) => sum + (exp.tienNha || 0), 0),
+                    'ĐT': allExpenses.reduce((sum, exp) => sum + (exp.napDT || 0), 0),
+                    'Game': allExpenses.reduce((sum, exp) => sum + (exp.napGame || 0), 0),
+                    'Onus': allExpenses.reduce((sum, exp) => sum + (exp.tienOnus || 0), 0),
+                    'Cafe': allExpenses.reduce((sum, exp) => sum + (exp.cafe || 0), 0),
+                    'Đêm': allExpenses.reduce((sum, exp) => sum + (exp.anDem || 0), 0),
+                    'Ăn': allExpenses.reduce((sum, exp) => sum + (exp.tienAn || 0), 0)
+                };
+                
+                // Filter out zero values
+                const filteredCategories = Object.entries(categoryData)
+                    .filter(([_, value]) => value > 0)
+                    .reduce((obj, [key, value]) => {
+                        obj[key] = value;
+                        return obj;
+                    }, {});
+                
+                const categoryCtx = document.getElementById('categoryChart');
+                if (!categoryCtx) return;
+                
+                if (categoryChart) {
+                    categoryChart.destroy();
+                }
+                
+                categoryChart = new Chart(categoryCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(filteredCategories),
+                        datasets: [{
+                            data: Object.values(filteredCategories),
+                            backgroundColor: [
+                                '#8b5cf6',
+                                '#3b82f6',
+                                '#10b981',
+                                '#f59e0b',
+                                '#ef4444',
+                                '#ec4899',
+                                '#06b6d4'
+                            ],
+                            borderColor: '#000',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { 
+                                    color: '#9ca3af',
+                                    padding: 15,
+                                    font: { size: 12 }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((value / total) * 100).toFixed(1);
+                                        return `${label}: ${fmt(value)} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 100);
+        }
+        
+        // Export to Excel
+        function exportToExcel() {
+            const filteredData = filterByPeriod(currentTab);
+            
+            if (filteredData.length === 0) {
+                showToast('', 'Thông báo', 'Không có dữ liệu để xuất');
+                return;
+            }
+            
+            let csv = 'Ngày,Tiền nhà,Điện thoại,Game,Onus,Cafe,Ăn đêm,Tiền ăn,Tổng\n';
+            
+            filteredData.forEach(expense => {
+                const total = calculateTotal(expense);
+                csv += `${expense.ngay},${expense.tienNha},${expense.napDT},${expense.napGame},${expense.tienOnus},${expense.cafe},${expense.anDem},${expense.tienAn},${total}\n`;
+            });
+            
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `chi-tieu-${currentTab}-${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            
+            showToast('', 'Thành công!', 'Đã xuất file Excel');
+        }
+        
+        // Export to JSON
+        function exportToJSON() {
+            const filteredData = filterByPeriod(currentTab);
+            
+            if (filteredData.length === 0) {
+                showToast('', 'Thông báo', 'Không có dữ liệu để xuất');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(filteredData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `chi-tieu-${currentTab}-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            showToast('', 'Thành công!', 'Đã xuất file JSON');
+        }
+        loadExpenses();
+    </script>
+</body>
+</html>
